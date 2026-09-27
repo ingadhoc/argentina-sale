@@ -172,7 +172,13 @@ class SaleOrderLine(models.Model):
             lambda x: not x.display_type and x.order_id.fiscal_position_id.l10n_ar_tax_ids
         ):
             date = fields.Date.to_date(fields.Datetime.context_timestamp(rec, rec.order_id.date_order))
+<<<<<<< 35da36d8bf3e0c66f0035aa3aece276daac1ff31
             rec.tax_ids += rec.order_id.fiscal_position_id._l10n_ar_add_taxes(
+||||||| 006b8de99b966ef40672ee4952448b3dbfbc5622
+            rec.tax_id += rec.order_id.fiscal_position_id._l10n_ar_add_taxes(
+=======
+            rec.tax_id += rec.order_id._l10n_ar_delivery_fiscal_position()._l10n_ar_add_taxes(
+>>>>>>> f0f347904070823bd82c3da0a8a4aaaaaafebb8d
                 rec.order_partner_id, rec.company_id, date, "perception"
             )
 
