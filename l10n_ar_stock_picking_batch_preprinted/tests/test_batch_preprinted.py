@@ -10,6 +10,9 @@ from odoo.tools.pdf import PdfFileWriter
 class TestBatchPreprinted(TransactionCase):
     """Remito de un lote con cliente en un tipo de operación preimpreso."""
 
+    LEGEND = "Doc. no válido como factura".encode()
+    SIGNATURE = "Recibí conforme".encode()
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -115,14 +118,58 @@ class TestBatchPreprinted(TransactionCase):
             sheets = picking.with_context(force_report_rendering=True)._l10n_ar_count_preprinted_sheets()
         self.assertEqual(sheets, 1)
 
+    def test_picking_of_batch_without_partner_keeps_its_own_count(self):
+        """Una entrega de un lote sin cliente, que numera cada entrega por su cuenta, cuenta
+        las hojas de su propio comprobante."""
+        self.batch.partner_id = False
+        self.assertFalse(self.pickings[0].batch_partner_id)
+        with self._patch_pdf_pages(batch_pages=3):
+            sheets = self.pickings[0].with_context(force_report_rendering=True)._l10n_ar_count_preprinted_sheets()
+        self.assertEqual(sheets, 1)
+
+    def _validate(self, pickings):
+        for move in pickings.move_ids:
+            move.quantity = move.product_uom_qty
+            move.picked = True
+        with self._patch_pdf_pages(batch_pages=2):
+            pickings.with_context(force_report_rendering=True, skip_backorder=True).button_validate()
+
+    def test_auto_assign_numbers_the_batch_once_when_all_its_pickings_are_done(self):
+        """Con autoasignación, validar el lote consume las hojas del reporte del lote una sola
+        vez, no una por entrega, y todas las entregas quedan con el mismo número."""
+        self.picking_type.auto_assign_delivery_guide = True
+        self.pickings.action_confirm()
+        sequence = self.picking_type.l10n_ar_sequence_id
+        next_before = sequence.number_next_actual
+        self._validate(self.pickings)
+        numbers = self.pickings.mapped("l10n_ar_delivery_guide_number")
+        self.assertEqual(len(set(numbers)), 1)
+        self.assertEqual(len(numbers[0].split(",")), 2)
+        sequence.invalidate_recordset()
+        self.assertEqual(sequence.number_next_actual, next_before + 2)
+
+    def test_auto_assign_waits_for_the_last_picking_of_the_batch(self):
+        """Al validar una sola entrega el lote sigue con entregas pendientes: el reporte todavía
+        no es el final, así que no se numera hasta que se valide la última."""
+        self.picking_type.auto_assign_delivery_guide = True
+        self.pickings.action_confirm()
+        self._validate(self.pickings[0])
+        self.assertFalse(self.pickings.mapped("l10n_ar_delivery_guide_number")[0])
+        self._validate(self.pickings[1])
+        self.assertTrue(self.pickings[0].l10n_ar_delivery_guide_number)
+        self.assertEqual(self.pickings[0].l10n_ar_delivery_guide_number, self.pickings[1].l10n_ar_delivery_guide_number)
+
     def test_numbered_batch_prints_without_the_number(self):
         """Con el remito generado, el lote sale sin número (ya viene en el papel); en autoimpreso
         el mismo lote sí lo imprime."""
+        self.picking_type.report_signature_section = True
         self._create_guide(batch_pages=1)
         number = self.batch.l10n_ar_delivery_guide_number.encode()
         report = "stock_batch_picking_ux.action_report_batch_deliveryslip"
         html = self.env["ir.actions.report"]._render_qweb_html(report, self.batch.ids)[0]
         self.assertFalse(number in html, "el número no se imprime sobre el papel de imprenta")
+        self.assertFalse(self.LEGEND in html, "el encabezado viene impreso en el papel")
+        self.assertFalse(self.SIGNATURE in html, "el pie sale vacío")
         self.picking_type.write(
             {
                 "l10n_ar_voucher_print_mode": "autoprinted",
@@ -134,3 +181,14 @@ class TestBatchPreprinted(TransactionCase):
         )
         html = self.env["ir.actions.report"]._render_qweb_html(report, self.batch.ids)[0]
         self.assertTrue(number in html, "en autoimpreso el número sí se imprime")
+        self.assertTrue(self.LEGEND in html, "en autoimpreso sale el encabezado")
+        self.assertTrue(self.SIGNATURE in html, "en autoimpreso sale el pie")
+
+    def test_unnumbered_preprinted_batch_prints_as_a_plain_voucher(self):
+        """Un lote preimpreso sin numerar todavía no tiene papel asignado: sale como comprobante
+        normal, con encabezado."""
+        self.picking_type.report_signature_section = True
+        report = "stock_batch_picking_ux.action_report_batch_deliveryslip"
+        html = self.env["ir.actions.report"]._render_qweb_html(report, self.batch.ids)[0]
+        self.assertTrue(self.LEGEND in html)
+        self.assertTrue(self.SIGNATURE in html)
