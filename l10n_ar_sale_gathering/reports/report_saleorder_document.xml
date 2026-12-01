@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Same gathering columns as sale_gathering, but built on the Argentinian quotation report so
+         the unit price, the tax column and the totals follow doc.vat_discriminated. -->
+    <template
+        id="report_saleorder_document_gathering"
+        inherit_id="l10n_ar_sale.report_saleorder_document"
+        primary="True"
+        priority="99"
+    >
+        <xpath expr="//th[@name='th_priceunit']" position="before">
+            <th class="text-end" t-if="doc.is_gathering and doc.state not in ['draft','sent']">Initial Quantity Gathered</th>
+            <th class="text-end" t-if="doc.is_gathering and doc.state not in ['draft','sent']">Quantity Delivered</th>
+            <th class="text-end" t-if="doc.is_gathering and doc.state not in ['draft','sent']">Quantity Invoiced</th>
+        </xpath>
+
+        <xpath expr="//thead[@style='display: table-row-group']" position="attributes">
+            <attribute name="style"></attribute>
+        </xpath>
+
+        <xpath expr="//td[@name='td_product_priceunit']" position="before">
+            <td class="text-end" t-if="doc.is_gathering and doc.state not in ['draft','sent']">
+                <span t-if="line.initial_qty_gathered &gt; 0">
+                    <t t-esc="line.initial_qty_gathered"/>
+                </span>
+            </td>
+            <td class="text-center" t-if="doc.is_gathering and doc.state not in ['draft','sent']">
+                    <t t-esc="line.qty_delivered"/>
+            </td>
+            <td class="text-center" t-if="doc.is_gathering and doc.state not in ['draft','sent']">
+                    <t t-esc="line.qty_invoiced"/>
+            </td>
+        </xpath>
+
+        <!-- a confirmed gathering keeps its quantities in initial_qty_gathered, so the line
+             amount computed from the ordered quantity is always zero: leave the cell empty
+             instead of printing it, as the standard gathering report does -->
+        <xpath expr="//td[@name='td_product_subtotal']/t" position="attributes">
+            <attribute
+                name="t-if"
+                add="not (doc.is_gathering and doc.state not in ['draft','sent'])"
+                separator=" and "
+            />
+        </xpath>
+
+        <!-- the gathering amounts go under the tax totals, not instead of them -->
+        <xpath expr="//t[@t-call='l10n_ar_sale.document_tax_totals']" position="after">
+            <t t-call="sale_gathering.sale_gathering_totals"/>
+        </xpath>
+    </template>
+
+    <!-- an order that does not discriminate VAT shows its prices with the tax inside, so naming
+         the taxes here announces what the rest of the document deliberately does not show -->
+    <template id="sale_gathering_totals" inherit_id="sale_gathering.sale_gathering_totals">
+        <xpath expr="//tr[1]/td[1]/strong" position="replace">
+            <strong
+                t-if="doc.company_id.country_code == 'AR' and not doc.vat_discriminated"
+            >Gathering Amount:</strong>
+            <strong t-else="">Gathering Amount With Taxes:</strong>
+        </xpath>
+    </template>
+
+    <template id="report_saleorder_gathering_document" inherit_id="sale_gathering.report_saleorder_gathering_document">
+        <t t-call="sale_gathering.report_saleorder_document_gathering" position="attributes">
+            <attribute name="t-if">doc.company_id.country_code != 'AR'</attribute>
+        </t>
+        <t t-call="sale_gathering.report_saleorder_document_gathering" position="after">
+            <t
+                t-call="l10n_ar_sale_gathering.report_saleorder_document_gathering"
+                t-if="doc.company_id.country_code == 'AR'"
+                t-lang="doc.partner_id.lang"
+            />
+        </t>
+    </template>
+
+</odoo>
