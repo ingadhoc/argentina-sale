@@ -1,0 +1,41 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_ar_sale_gathering
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-01 17:21+0000\n"
+"PO-Revision-Date: 2026-12-01 17:21+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: l10n_ar_sale_gathering
+#: model_terms:ir.ui.view,arch_db:l10n_ar_sale_gathering.sale_gathering_totals
+msgid "Gathering Amount With Taxes:"
+msgstr "Monto acopiado con impuestos:"
+
+#. module: l10n_ar_sale_gathering
+#: model_terms:ir.ui.view,arch_db:l10n_ar_sale_gathering.sale_gathering_totals
+msgid "Gathering Amount:"
+msgstr "Monto acopiado:"
+
+#. module: l10n_ar_sale_gathering
+#: model_terms:ir.ui.view,arch_db:l10n_ar_sale_gathering.report_saleorder_document_gathering
+msgid "Initial Quantity Gathered"
+msgstr "Cantidad Inicial Acopiada"
+
+#. module: l10n_ar_sale_gathering
+#: model_terms:ir.ui.view,arch_db:l10n_ar_sale_gathering.report_saleorder_document_gathering
+msgid "Quantity Delivered"
+msgstr "Cantidad entregada"
+
+#. module: l10n_ar_sale_gathering
+#: model_terms:ir.ui.view,arch_db:l10n_ar_sale_gathering.report_saleorder_document_gathering
+msgid "Quantity Invoiced"
+msgstr "Cantidad facturada"
