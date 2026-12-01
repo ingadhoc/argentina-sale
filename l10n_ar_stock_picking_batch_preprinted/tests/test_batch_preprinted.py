@@ -148,16 +148,26 @@ class TestBatchPreprinted(TransactionCase):
         sequence.invalidate_recordset()
         self.assertEqual(sequence.number_next_actual, next_before + 2)
 
-    def test_auto_assign_waits_for_the_last_picking_of_the_batch(self):
-        """Al validar una sola entrega el lote sigue con entregas pendientes: el reporte todavía
-        no es el final, así que no se numera hasta que se valide la última."""
+    def test_auto_assign_numbers_alone_a_picking_validated_before_its_batch(self):
+        """Validar una sola entrega con el lote todavía pendiente la saca del lote (estándar de
+        Odoo): se numera sola, con las hojas de su propio comprobante, y el lote se numera
+        recién al validar la última."""
         self.picking_type.auto_assign_delivery_guide = True
         self.pickings.action_confirm()
+        sequence = self.picking_type.l10n_ar_sequence_id
+        next_before = sequence.number_next_actual
         self._validate(self.pickings[0])
-        self.assertFalse(self.pickings.mapped("l10n_ar_delivery_guide_number")[0])
-        self._validate(self.pickings[1])
+        self.assertFalse(self.pickings[0].batch_id)
         self.assertTrue(self.pickings[0].l10n_ar_delivery_guide_number)
-        self.assertEqual(self.pickings[0].l10n_ar_delivery_guide_number, self.pickings[1].l10n_ar_delivery_guide_number)
+        self.assertFalse(self.pickings[1].l10n_ar_delivery_guide_number)
+        self._validate(self.pickings[1])
+        self.assertTrue(self.pickings[1].l10n_ar_delivery_guide_number)
+        self.assertNotEqual(
+            self.pickings[0].l10n_ar_delivery_guide_number, self.pickings[1].l10n_ar_delivery_guide_number
+        )
+        sequence.invalidate_recordset()
+        # one sheet for the lone picking, two for the batch report
+        self.assertEqual(sequence.number_next_actual, next_before + 3)
 
     def test_numbered_batch_prints_without_the_number(self):
         """Con el remito generado, el lote sale sin número (ya viene en el papel); en autoimpreso

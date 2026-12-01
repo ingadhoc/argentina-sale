@@ -26,3 +26,10 @@ class StockPicking(models.Model):
                 and picking_type.l10n_ar_document_type_id
             ):
                 batch.l10n_ar_action_create_delivery_guide()
+
+    def button_validate(self):
+        # stock_picking_batch takes out of its batch a transfer validated while the batch still has
+        # pending ones, after _action_done skipped it as batched: it is numbered on its own now.
+        res = super().button_validate()
+        self.filtered(lambda p: p.state == "done" and not p.batch_id)._l10n_ar_assign_delivery_guide_numbers()
+        return res
