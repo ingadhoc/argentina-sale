@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from io import BytesIO
 from unittest.mock import patch
 
@@ -56,11 +57,12 @@ class TestBatchPreprinted(TransactionCase):
             }
         )
 
+    @contextmanager
     def _patch_pdf_pages(self, batch_pages, picking_pages=1):
-        """Fake wkhtmltopdf: ``batch_pages`` blank pages for each body of the batch report and
+        """Fake PDF engine: ``batch_pages`` blank pages for each body of the batch report and
         ``picking_pages`` for any other one, so the test tells which report was counted."""
 
-        def fake_wkhtmltopdf(self_report, bodies, *args, **kwargs):
+        def fake_pdf_engine(self_report, engine_name, bodies, *args, **kwargs):
             writer = PdfFileWriter()
             for body in bodies:
                 for __ in range(batch_pages if self.batch.name in str(body) else picking_pages):
@@ -69,11 +71,20 @@ class TestBatchPreprinted(TransactionCase):
             writer.write(stream)
             return stream.getvalue()
 
-        return patch.object(type(self.env["ir.actions.report"]), "_run_wkhtmltopdf", fake_wkhtmltopdf)
+        # the engine state too: there is no wkhtmltopdf in CI and the core stops before the fake
+        report_model = type(self.env["ir.actions.report"])
+        with (
+            patch.object(report_model, "get_pdf_engine_state", return_value="ok"),
+            patch.object(report_model, "_run_pdf_engine_without_processing", fake_pdf_engine),
+        ):
+            yield
 
     def _create_guide(self, batch_pages):
+        # the batch only generates its delivery guide once it is done
+        self.pickings.action_confirm()
+        self._validate(self.pickings)
         # force_report_rendering: without it Odoo returns the HTML in tests and never calls
-        # wkhtmltopdf, which is the step that builds the pages that are counted.
+        # the PDF engine, which is the step that builds the pages that are counted.
         with self._patch_pdf_pages(batch_pages):
             self.batch.with_context(force_report_rendering=True).l10n_ar_action_create_delivery_guide()
 
