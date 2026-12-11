@@ -22,9 +22,6 @@
             <field name="l10n_ar_delivery_guide_number" position="attributes">
                 <attribute name="readonly">batch_partner_id</attribute>
             </field>
-            <field name="number_of_packages" position="attributes">
-                <attribute name="invisible">batch_partner_id</attribute>
-            </field>
             <field name="declared_value" position="attributes">
                 <attribute name="invisible">batch_partner_id</attribute>
             </field>
