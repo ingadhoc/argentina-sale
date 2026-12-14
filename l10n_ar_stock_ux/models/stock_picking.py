@@ -458,7 +458,13 @@ class StockPicking(models.Model):
         return (filename, content, "text/plain")
 
     def _parse_arba_response(self, response_content):
-        root = ET.fromstring(response_content)
+        try:
+            root = ET.fromstring(response_content)
+        except ET.ParseError:
+            _logger.warning("Unprocessed ARBA COT response: %s", response_content)
+            raise UserError(
+                self.env._("Error submitting delivery order:\n") + self._arba_response_excerpt(response_content)
+            ) from None
         procesado = root.find(".//procesado")
         if procesado is not None and procesado.text == "SI":
             try:
@@ -476,9 +482,27 @@ class StockPicking(models.Model):
             errors = root.findall(".//errores/error")
             error_string = self.env._("Error submitting delivery order:\n")
             for error in errors:
-                error_string += f"* * {error.find('codigo').text} {error.find('descripcion').text}\n"
+                error_string += f"* * {error.findtext('codigo') or ''} {error.findtext('descripcion') or ''}\n"
+            if not errors:
+                # General errors (credentials, file name, ...) come as TBError, outside the delivery order
+                code = root.findtext(".//codigoError")
+                if code:
+                    error_string += "* %s %s %s\n" % (
+                        root.findtext(".//tipoError") or "",
+                        code,
+                        root.findtext(".//mensajeError") or "",
+                    )
+                else:
+                    error_string += self._arba_response_excerpt(response_content)
+                _logger.warning("Unprocessed ARBA COT response: %s", response_content)
             _logger.warning(error_string)
             raise UserError(error_string)
+
+    @api.model
+    def _arba_response_excerpt(self, response_content, limit=500):
+        if isinstance(response_content, bytes):
+            response_content = response_content.decode("ISO-8859-1", errors="replace")
+        return response_content[:limit]
 
     def _arba_send_picking(
         self,
@@ -553,7 +577,7 @@ class StockPicking(models.Model):
                     self.env._(
                         "Error connecting to ARBA COT. Status: %(status)s. Message: %(msg)s",
                         status=res.status_code,
-                        msg=res.text,
+                        msg=self._arba_response_excerpt(res.content),
                     )
                 )
 

@@ -34,6 +34,28 @@ ARBA_ERROR_RESPONSE = b"""<?xml version="1.0" encoding="ISO-8859-1"?>
 </TBCOMM>
 """
 
+ARBA_ERROR_WITHOUT_CODE_RESPONSE = b"""<?xml version="1.0" encoding="ISO-8859-1"?>
+<TBCOMM>
+    <validacionesRemitos class="list">
+        <remito>
+            <procesado>NO</procesado>
+            <errores>
+                <error>
+                    <descripcion>Faltan datos en el registro 02</descripcion>
+                </error>
+            </errores>
+        </remito>
+    </validacionesRemitos>
+</TBCOMM>
+"""
+
+ARBA_GENERAL_ERROR_RESPONSE = """<?xml version="1.0" encoding="ISO-8859-1"?><TBError>
+  <tipoError>DATO</tipoError>
+  <codigoError>02</codigoError>
+  <mensajeError>El usuario ingresado y / o la contraseña son inválidos.</mensajeError>
+</TBError>
+""".encode("ISO-8859-1")
+
 
 @tagged("post_install_l10n", "post_install", "-at_install")
 class TestArbaCotResponse(TransactionCase):
@@ -55,3 +77,19 @@ class TestArbaCotResponse(TransactionCase):
             with self.assertRaisesRegex(UserError, "1/7 El remito ya fue procesado con anterioridad"):
                 self.env["stock.picking"]._parse_arba_response(ARBA_ERROR_RESPONSE)
         self.assertIn("ya fue procesado con anterioridad", logs.output[0])
+
+    def test_parse_general_error_response(self):
+        with self.assertLogs("odoo.addons.l10n_ar_stock_ux.models.stock_picking", level="WARNING") as logs:
+            with self.assertRaisesRegex(UserError, "DATO 02 El usuario ingresado y / o la contraseña son inválidos"):
+                self.env["stock.picking"]._parse_arba_response(ARBA_GENERAL_ERROR_RESPONSE)
+        self.assertIn("Unprocessed ARBA COT response", logs.output[0])
+
+    def test_parse_unexpected_response(self):
+        with self.assertLogs("odoo.addons.l10n_ar_stock_ux.models.stock_picking", level="WARNING"):
+            with self.assertRaisesRegex(UserError, "Service unavailable"):
+                self.env["stock.picking"]._parse_arba_response(b"<html><body>Service unavailable</body></html")
+
+    def test_parse_error_without_code(self):
+        with self.assertLogs("odoo.addons.l10n_ar_stock_ux.models.stock_picking", level="WARNING"):
+            with self.assertRaisesRegex(UserError, "Faltan datos en el registro 02"):
+                self.env["stock.picking"]._parse_arba_response(ARBA_ERROR_WITHOUT_CODE_RESPONSE)
