@@ -23,7 +23,10 @@ class TestPerceptionRecompute(TestArCommon):
                 "name": "Percepcion IIBB Test",
                 "company_id": cls.company_ri.id,
                 "l10n_ar_tax_ids": [
-                    Command.create({"tax_type": "perception", "default_tax_id": cls.perception_tax.id}),
+                    # without webservice the line applies default_tax_id: ARBA is not queried
+                    Command.create(
+                        {"tax_type": "perception", "default_tax_id": cls.perception_tax.id, "webservice": False}
+                    ),
                 ],
             }
         )
