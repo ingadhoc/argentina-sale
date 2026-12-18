@@ -49,10 +49,10 @@ class IrActionsReport(models.Model):
         otras. En papel preimpreso eso no es un PDF feo, es papel numerado arruinado, así que
         avisamos y que se impriman por separado."""
         self.ensure_one()
-        if not res_ids or self != self.env.ref("stock.action_report_delivery", raise_if_not_found=False):
+        records = self._l10n_ar_preprinted_records(res_ids)
+        if not records:
             return self.env["report.paperformat"]
-        pickings = self.env["stock.picking"].browse(res_ids).exists()
-        paperformats = {picking._l10n_ar_preprinted_paperformat() for picking in pickings}
+        paperformats = {record._l10n_ar_preprinted_paperformat() for record in records}
         if not any(paperformats):
             return self.env["report.paperformat"]
         if len(paperformats) > 1:
@@ -61,7 +61,13 @@ class IrActionsReport(models.Model):
                     "Está imprimiendo juntas transferencias con formatos de papel distintos"
                     " (%(picking_types)s), y el remito se imprime con uno solo por vez.\n"
                     "Imprima por separado las de cada tipo de operación.",
-                    picking_types=", ".join(sorted(set(pickings.picking_type_id.mapped("display_name")))),
+                    picking_types=", ".join(sorted(set(records.picking_type_id.mapped("display_name")))),
                 )
             )
         return paperformats.pop()
+
+    def _l10n_ar_preprinted_records(self, res_ids):
+        """Records printed by this report that can carry their own preprinted paperformat."""
+        if res_ids and self == self.env.ref("stock.action_report_delivery", raise_if_not_found=False):
+            return self.env["stock.picking"].browse(res_ids).exists()
+        return None
