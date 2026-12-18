@@ -56,8 +56,11 @@ class StockPickingType(models.Model):
         los nodos del diff sueltos en vez del remito. Una vista 'primary' sí, tenga o no
         inherit_id: cuando lo tiene, Odoo sube por la herencia y aplica el diff sobre el arch del
         padre (ir.ui.view._get_combined_archs)."""
-        for picking_type in self.filtered("l10n_ar_delivery_report_view_id"):
-            view = picking_type.l10n_ar_delivery_report_view_id
+        self._l10n_ar_check_delivery_report_view("l10n_ar_delivery_report_view_id")
+
+    def _l10n_ar_check_delivery_report_view(self, field_name):
+        for picking_type in self.filtered(field_name):
+            view = picking_type[field_name]
             if view.type != "qweb" or view.mode != "primary":
                 raise ValidationError(
                     _(
