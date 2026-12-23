@@ -34,6 +34,9 @@ class ResConfigSettings(models.TransientModel):
                 message += " " + self.env._(
                     "Check that the CUIT is the one of the COT key and that the key matches upper and lower case."
                 )
+        cot_company = company._l10n_ar_get_same_cuit_company_with("arba_cot")
+        if cot_company != company:
+            message += " " + self.env._("It uses the COT key of company %s.", cot_company.name)
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",

@@ -93,3 +93,16 @@ class TestArbaCotResponse(TransactionCase):
         with self.assertLogs("odoo.addons.l10n_ar_stock_ux.models.stock_picking", level="WARNING"):
             with self.assertRaisesRegex(UserError, "Faltan datos en el registro 02"):
                 self.env["stock.picking"]._parse_arba_response(ARBA_ERROR_WITHOUT_CODE_RESPONSE)
+
+    def test_cot_shared_down_the_fiscal_entity(self):
+        """A branch with the same CUIT and no COT key uses its parent's; one with another CUIT does not."""
+        country_ar = self.env.ref("base.ar")
+        parent = self.env["res.company"].create({"name": "COT Parent", "arba_cot": "parent_cot"})
+        same_cuit = self.env["res.company"].create({"name": "COT Same CUIT", "parent_id": parent.id})
+        other_cuit = self.env["res.company"].create({"name": "COT Other CUIT", "parent_id": parent.id})
+        for company, cuit in ((parent, "30111111118"), (same_cuit, "30111111118"), (other_cuit, "30500010084")):
+            company.partner_id.write({"country_id": country_ar.id, "vat": cuit})
+
+        self.assertEqual(same_cuit._get_arba_cot_request_data()["Password"], "parent_cot")
+        with self.assertRaisesRegex(UserError, "You must configure ARBA COT"):
+            other_cuit._get_arba_cot_request_data()

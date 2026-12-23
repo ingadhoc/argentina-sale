@@ -361,7 +361,9 @@ msgstr ""
 #. module: l10n_ar_stock_ux
 #: model:ir.model.fields,help:l10n_ar_stock_ux.field_res_company__arba_cot
 #: model:ir.model.fields,help:l10n_ar_stock_ux.field_res_config_settings__arba_cot
-msgid "Clave para generación de remito electŕonico"
+msgid ""
+"ARBA key to generate the electronic delivery slip (COT). A branch with the "
+"same CUIT that leaves it empty uses the one of its parent company."
 msgstr ""
 
 #. module: l10n_ar_stock_ux
@@ -555,6 +557,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_ar_stock_ux/wizards/arba_cot_wizard.py:0
 msgid "Invalid license plate format (%s)"
+msgstr ""
+
+#. module: l10n_ar_stock_ux
+#. odoo-python
+#: code:addons/l10n_ar_stock_ux/wizards/res_config_settings.py:0
+msgid "It uses the COT key of company %s."
 msgstr ""
 
 #. module: l10n_ar_stock_ux
@@ -866,7 +874,9 @@ msgstr ""
 #. module: l10n_ar_stock_ux
 #. odoo-python
 #: code:addons/l10n_ar_stock_ux/models/res_company.py:0
-msgid "You must configure ARBA COT on company %s"
+msgid ""
+"You must configure ARBA COT on company %s or on a parent company with the "
+"same CUIT"
 msgstr ""
 
 #. module: l10n_ar_stock_ux
