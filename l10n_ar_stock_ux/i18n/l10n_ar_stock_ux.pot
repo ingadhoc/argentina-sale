@@ -691,6 +691,12 @@ msgstr ""
 #. module: l10n_ar_stock_ux
 #. odoo-python
 #: code:addons/l10n_ar_stock_ux/wizards/res_config_settings.py:0
+msgid "It uses the COT key of company %s."
+msgstr ""
+
+#. module: l10n_ar_stock_ux
+#. odoo-python
+#: code:addons/l10n_ar_stock_ux/wizards/res_config_settings.py:0
 msgid "The credentials of %(company)s (CUIT %(vat)s) are valid."
 msgstr ""
 

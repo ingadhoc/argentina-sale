@@ -91,6 +91,20 @@ class TestArbaCotCredentials(TransactionCase):
         self.assertIn("CUIT 30714295698", params["message"])
         self.assertIn("are valid", params["message"])
         self.assertNotIn("upper and lower case", params["message"])
+        self.assertNotIn("It uses the COT key", params["message"])
+
+    def test_settings_notification_with_the_key_of_the_parent(self):
+        branch = self.env["res.company"].create({"name": "COT Branch", "parent_id": self.company.id})
+        branch.partner_id.write(
+            {
+                "l10n_latam_identification_type_id": self.env.ref("l10n_ar.it_cuit").id,
+                "vat": self.company.vat,
+            }
+        )
+        self.env = self.env(context=dict(self.env.context, allowed_company_ids=branch.ids))
+        params = self._notification(ARBA_KEY_OK_RESPONSE)
+        self.assertIn(branch.name, params["message"])
+        self.assertIn("It uses the COT key of company %s." % self.company.name, params["message"])
 
     def test_settings_notification_invalid(self):
         params = self._notification(ARBA_KEY_INVALID_RESPONSE)
