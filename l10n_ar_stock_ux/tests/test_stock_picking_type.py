@@ -26,7 +26,7 @@ class TestL10nArStockUxSharedSequence(TestArCommon):
         )
 
     def _create_child_company(self, name, vat):
-        """Compañía hija de company_ri con su propio CUIT: el fallback de secuencia solo
+        """Compañía hija de company_ri con el CUIT dado, o vacío: el fallback de secuencia solo
         aplica entre compañías del árbol que comparten CUIT (misma entidad fiscal)."""
         company = self._create_company(
             name=name,
@@ -135,24 +135,24 @@ class TestL10nArStockUxSharedSequence(TestArCommon):
 
         self.assertEqual(child_internal.l10n_ar_sequence_id, parent_outgoing.l10n_ar_sequence_id)
 
-    def test_no_shared_sequence_between_siblings_with_different_vat(self):
-        """El CAI es una autorización de ARCA atada a un CUIT: dos hijas del mismo padre con
-        CUIT distinto son entidades fiscales distintas y no pueden compartir la secuencia,
-        aunque coincidan el tipo de documento y el prefijo."""
+    def test_no_shared_sequence_with_an_auxiliary_without_vat(self):
+        """El CAI es una autorización de ARCA atada a un CUIT: una auxiliar sin CUIT es otra
+        entidad fiscal que su hermana y no puede compartir la secuencia, aunque coincidan el
+        tipo de documento y el prefijo."""
         sibling_same_vat = self._create_child_company("(AR) Hija A - CUIT del padre (Unit Tests)", self.company_ri.vat)
-        sibling_other_vat = self._create_child_company("(AR) Hija B - otro CUIT (Unit Tests)", "33693450239")
+        sibling_no_vat = self._create_child_company("(AR) Hija B - sin CUIT (Unit Tests)", False)
 
         outgoing_a = self._create_picking_type(sibling_same_vat, "outgoing", "OUT-SIB-A")
         self._configure_delivery_guide(outgoing_a, self.document_type_remito, "00066")
 
-        internal_b = self._create_picking_type(sibling_other_vat, "internal", "INT-SIB-B")
+        internal_b = self._create_picking_type(sibling_no_vat, "internal", "INT-SIB-B")
         self._configure_delivery_guide(internal_b, self.document_type_remito, "00066")
 
         self.assertTrue(internal_b.l10n_ar_sequence_id, "Debería haberse creado una secuencia propia.")
         self.assertNotEqual(
             internal_b.l10n_ar_sequence_id,
             outgoing_a.l10n_ar_sequence_id,
-            "Hermanas con CUIT distinto no deben compartir la secuencia del remito.",
+            "Hermanas de distinta entidad fiscal no deben compartir la secuencia del remito.",
         )
 
     def test_manual_sequence_assignment_is_respected(self):
